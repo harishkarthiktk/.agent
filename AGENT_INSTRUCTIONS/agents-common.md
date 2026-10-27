@@ -32,18 +32,19 @@ Terminology: "user" = the human. The assistant never grants itself an exception.
 
 ### 2. Plans Include Implementation Skeletons
 
-- Plans include skeleton code: file paths, function signatures, types, and key imports. Bodies are `TODO` comments, no full logic.
+- Plans include skeleton code of core and complex part: file paths, function algorithms, types, key imports and constraints to keep in mind. Bodies are `TODO` comments.
 - End the plan with a "Handover" section: files to touch, order of work, conventions, and the implementation model (see runtime-specific rules for the default).
 - Implementation follows the skeletons. If you need to deviate, ask the user first.
 
 ### 3. Tasks and .todo File
 
-- Start implementation: invoke SKILL `make-to-do`. It creates the Tasks, which are the source of truth.
+- Start implementation: the `.todo` file is the source of truth. If SKILL `make-to-do` is available, use it to create the Tasks; otherwise maintain `.todo` directly.
 - Mirror every task into `.todo` at the project root (`- [ ]` / `- [x]`) in the same turn as each status change.
 - Keep one task `in_progress` at a time. Mark dropped tasks as deleted and strike them through in `.todo`.
 - If native Task tools are unavailable, use `.todo` only and tell the user once. Do not change settings or env vars.
 - Make sure `.todo` is in `.gitignore`. When all tasks are complete, use QUESTION tool to ask whether to delete `.todo`.
 - ALWAYS keep the .todo list up to date. Once a line item is completed, mark it as completed.
+- Subagent must report back to the master agent once each task is done; and the master updates the .todo
 
 ### 4. Choices
 
@@ -125,12 +126,13 @@ Terminology: "user" = the human. The assistant never grants itself an exception.
 
 ## Execution
 
+- Use Python only if absolutely needed. Prefer shell tools, existing CLIs, or the dedicated file/search tools first.
 - Python venv: `~/.venv_gen` is the default venv for all Python operations and executions. Activate it for Python runs (runtime may auto-prepend activation via hook/plugin; if it does, no manual `source` needed).
 - Prefer `podman` over `docker`. Use `python` not `python3`.
 - Never auto-test or auto-write tests. Suggest only for critical functionality, write only if user confirms.
 - Estimate scope in approximate model tokens consumed (account for reasoning overhead), not time.
-- While creating a plan, always include an implementation step to invoke SKILL `make-to-do` to create atomic tasks while implementing, and invoke SKILL `caveman` with `lite` as argument at the start of the implementation.
-- While implementing a plan, always invoke SKILL `make-to-do` to create task list and then implement. No exceptions, regardless of task size.
+- While creating a plan, include an implementation step to create atomic tasks, in `.todo` or via SKILL `make-to-do` if it is available.
+- While implementing a plan, keep the `.todo` task list current. Use SKILL `make-to-do` only if it is available. No exceptions, regardless of task size.
 - Do not invoke `open` commands for any file unless asked by the user, as tests will be done manually.
 - Do not generate Artifacts unless user asks explicitly. Always get user confirmation before proceeding with Artifact generation by presenting an alternative as well.
 

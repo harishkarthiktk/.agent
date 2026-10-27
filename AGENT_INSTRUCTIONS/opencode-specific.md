@@ -25,7 +25,7 @@ Tool names from the shared mapping: `shell`, `question`, `subagent`.
 
 ## Tasks
 
-- There is no native task tool. SKILL `make-to-do` + the `.todo` file is the primary task mechanism. If the skill is unavailable, use `.todo` only and tell the user once (per shared rules).
+- There is no native task tool. The `.todo` file is the primary task mechanism and the source of truth. If SKILL `make-to-do` is available, use it to seed the task list. Tell the user once if it is unavailable (per shared rules).
 
 ## Memory
 
