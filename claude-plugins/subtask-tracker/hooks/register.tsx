@@ -22,7 +22,7 @@ function parseTodo(text: string): Task[] {
 
 export const register: Register = (on) => {
   on("session.start", async ($, e, next) => {
-    void $.ui.open({ id: PANE, title: "Tasks" });
+    let paneOpen = false;
 
     $.clock.every(2000, async () => {
       try {
@@ -30,9 +30,15 @@ export const register: Register = (on) => {
         const list = parseTodo(typeof text === "string" ? text : "");
         await update($, tasks, () => list);
         const done = list.filter((t) => t.status === "done").length;
+        // open (or re-open) the pane now that a .todo exists
         void $.ui.open({ id: PANE, title: `Tasks (${done}/${list.length})` });
+        paneOpen = true;
       } catch {
-        // .todo absent or unreadable — leave list as-is
+        if (paneOpen) {
+          // .todo disappeared — clear tasks; pane stays open but renders blank
+          await update($, tasks, () => []);
+          paneOpen = false;
+        }
       }
     });
 
@@ -43,9 +49,13 @@ export const register: Register = (on) => {
     const { Box, Text } = $.ui.resolve(e);
     const list = await read($, tasks);
 
+    // no .todo in scope - render nothing
+    if (list.length === 0) return <Box />;
+
+
     const viewCols = e.viewport?.columns ?? 40;
     // paddingX=1 takes 2 cols; '[' + '] XX%' takes 7 cols
-    const barInner = Math.max(6, viewCols - 2 - 9) * 0.8;
+    const barInner = Math.max(6, viewCols - 2 - 9);
     const cols = viewCols - 4;
     const done = list.filter((t) => t.status === "done").length;
     const total = list.length;
@@ -85,10 +95,7 @@ export const register: Register = (on) => {
         </Box>
 
         {/* Task list */}
-        {list.length === 0 ? (
-          <Text dimColor>[□] No .todo file in project root.</Text>
-        ) : (
-          list.map((task, i) => {
+        {list.map((task, i) => {
             if (task.status === "done") {
               return (
                 <Box key={i}>
@@ -111,8 +118,7 @@ export const register: Register = (on) => {
                 <Text color="white"> [□] {task.label}</Text>
               </Box>
             );
-          })
-        )}
+          })}
       </Box>
     );
   });
